@@ -138,9 +138,69 @@ components:
         markdown:
           type: string
         payment_data:
-          type: object
-          description: Presente per i messaggi con pagamento (chiusura su READ+PAID).
+          $ref: '#/components/schemas/PaymentData'
+        payments_data:
+          type: array
+          description: >
+            Avvisi di pagamento multipli. Mutuamente esclusivo con payment_data
+            (verifica demandata alla validazione applicativa). Almeno 2 avvisi;
+            il massimo e' configurabile e verificato a livello applicativo.
+          minItems: 2
           nullable: true
+          items:
+            $ref: '#/components/schemas/PaymentsDataItem'
+    PaymentData:
+      type: object
+      description: >
+        Dati di pagamento di un singolo avviso, allineati allo schema IO.
+        Presente per i messaggi con pagamento (chiusura su READ+PAID).
+      required:
+        - amount
+        - notice_number
+      properties:
+        amount:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 9999999999
+          description: Importo in centesimi di euro.
+        notice_number:
+          type: string
+          pattern: '^[0123][0-9]{17}$'
+        invalid_after_due_date:
+          type: boolean
+          default: false
+        payee:
+          $ref: '#/components/schemas/Payee'
+    PaymentsDataItem:
+      type: object
+      description: >
+        Singolo avviso di payments_data. Non prevede invalid_after_due_date:
+        se inviato viene ignorato.
+      required:
+        - amount
+        - notice_number
+      properties:
+        amount:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 9999999999
+          description: Importo in centesimi di euro.
+        notice_number:
+          type: string
+          pattern: '^[0123][0-9]{17}$'
+        payee:
+          $ref: '#/components/schemas/Payee'
+    Payee:
+      type: object
+      required:
+        - fiscal_code
+      properties:
+        fiscal_code:
+          type: string
+          pattern: '^[0-9]{11}$'
+          description: Codice fiscale dell'ente creditore, 11 cifre.
     CreatedMessage:
       type: object
       required:
