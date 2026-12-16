@@ -1,5 +1,6 @@
 package it.pagopa.pn.ioconnectormock.service;
 
+import it.pagopa.pn.ioconnectormock.config.PnIoConnectorMockConfig;
 import it.pagopa.pn.ioconnectormock.exception.MarkerNotFoundException;
 import it.pagopa.pn.ioconnectormock.exception.SequenceUnknownException;
 import it.pagopa.pn.ioconnectormock.generated.openapi.server.v1.dto.MessageContent;
@@ -41,7 +42,10 @@ class IOMockServiceTest {
     void setUp() {
         sequenceProvider = mock(SequenceProvider.class);
         senderNotAllowedProvider = mock(SenderNotAllowedProvider.class);
-        service = new IOMockService(new SequenceEngine(), sequenceProvider, senderNotAllowedProvider);
+        PnIoConnectorMockConfig config = new PnIoConnectorMockConfig();
+        config.setPaymentsDataMaxItems(5);
+        service = new IOMockService(new SequenceEngine(), sequenceProvider, senderNotAllowedProvider,
+                new PaymentsDataValidator(config));
     }
 
     @Test

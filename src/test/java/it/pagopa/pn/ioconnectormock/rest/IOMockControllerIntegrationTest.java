@@ -19,6 +19,7 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import java.util.stream.Stream;
 
+import static it.pagopa.pn.ioconnectormock.exception.PaymentsDataValidationException.ERROR_CODE_PAYMENTS_DATA_VALIDATION;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -39,6 +40,8 @@ class IOMockControllerIntegrationTest {
     private static final String ITEM_1 = q("{'amount':12000,'notice_number':'" + NOTICE_1 + "'}");
     private static final String ITEM_2 = q("{'amount':12000,'notice_number':'" + NOTICE_2 + "'}");
     private static final String PAYEE = q("'payee':{'fiscal_code':'" + PAYEE_FISCAL_CODE + "'}");
+    private static final String OTHER_PAYEE_FISCAL_CODE = "12345678901";
+    private static final String OTHER_PAYEE = q("'payee':{'fiscal_code':'" + OTHER_PAYEE_FISCAL_CODE + "'}");
     private static final String ITEM_1_WITH_PAYEE = q("{'amount':12000,'notice_number':'" + NOTICE_1 + "',") + PAYEE + "}";
     private static final String ITEM_2_WITH_PAYEE = q("{'amount':12000,'notice_number':'" + NOTICE_2 + "',") + PAYEE + "}";
 
@@ -90,6 +93,18 @@ class IOMockControllerIntegrationTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void submitWithoutMarkerAndInvalidPaymentsReturnsPaymentsDataValidationError() throws Exception {
+        String body = "{\"fiscal_code\":\"" + FISCAL_CODE + "\",\"content\":{\"subject\":\"no marker here\","
+                + "\"markdown\":\"body\"," + paymentData("'amount':12000,'notice_number':'" + NOTICE_1 + "'")
+                + "," + paymentsData(ITEM_2) + "}}";
+        mockMvc.perform(post(MESSAGES)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].code").value(ERROR_CODE_PAYMENTS_DATA_VALIDATION));
+    }
+
     @ParameterizedTest(name = "{0}")
     @MethodSource("invalidPaymentContents")
     void submitWithInvalidPaymentContentReturns400(String description, String contentFields) throws Exception {
@@ -97,6 +112,16 @@ class IOMockControllerIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(rawBody(contentFields)))
                 .andExpect(status().isBadRequest());
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("paymentsDataValidationViolations")
+    void submitWithPaymentsDataViolationReturnsValidationError(String description, String contentFields) throws Exception {
+        mockMvc.perform(post(MESSAGES)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(rawBody(contentFields)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].code").value(ERROR_CODE_PAYMENTS_DATA_VALIDATION));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -133,6 +158,18 @@ class IOMockControllerIntegrationTest {
         );
     }
 
+    private static Stream<Arguments> paymentsDataValidationViolations() {
+        return Stream.of(
+                Arguments.of("payment_data and payments_data together", paymentData("'amount':12000,'notice_number':'" + NOTICE_1 + "'") + "," + paymentsData(ITEM_2)),
+                Arguments.of("payments_data six distinct notices", distinctPaymentsData(6)),
+                Arguments.of("payments_data same notice both without payee", paymentsData(ITEM_1)),
+                Arguments.of("payments_data same notice same payee", q("'payments_data':[") + ITEM_1_WITH_PAYEE + "," + ITEM_1_WITH_PAYEE + "]"),
+                Arguments.of("payments_data same notice same payee different amounts", q("'payments_data':[") + ITEM_1_WITH_PAYEE + "," + q("{'amount':5000,'notice_number':'" + NOTICE_1 + "',") + PAYEE + "}]"),
+                Arguments.of("payments_data same notice without payee different amounts", paymentsData("{'amount':5000,'notice_number':'" + NOTICE_1 + "'}")),
+                Arguments.of("payments_data null item", q("'payments_data':[null," + ITEM_1 + "]"))
+        );
+    }
+
     private static Stream<Arguments> validPaymentContents() {
         return Stream.of(
                 Arguments.of("payment_data without payee", paymentData("'amount':12000,'notice_number':'" + NOTICE_1 + "'")),
@@ -146,8 +183,22 @@ class IOMockControllerIntegrationTest {
                 Arguments.of("payments_data item with invalid_after_due_date ignored", paymentsData("{'amount':12000,'notice_number':'" + NOTICE_2 + "','invalid_after_due_date':true}")),
                 Arguments.of("payments_data item amount 9999999999", paymentsData("{'amount':9999999999,'notice_number':'" + NOTICE_2 + "'}")),
                 Arguments.of("payments_data item amount 3000000000", paymentsData("{'amount':3000000000,'notice_number':'" + NOTICE_2 + "'}")),
-                Arguments.of("no payment fields", "")
+                Arguments.of("no payment fields", ""),
+                Arguments.of("payments_data five distinct notices", distinctPaymentsData(5)),
+                Arguments.of("payments_data same notice different payees", q("'payments_data':[") + ITEM_1_WITH_PAYEE + "," + q("{'amount':12000,'notice_number':'" + NOTICE_1 + "',") + OTHER_PAYEE + "}]"),
+                Arguments.of("payments_data same notice one with payee one without", q("'payments_data':[") + ITEM_1_WITH_PAYEE + "," + ITEM_1 + "]")
         );
+    }
+
+    private static String distinctPaymentsData(int count) {
+        StringBuilder items = new StringBuilder(q("'payments_data':["));
+        for (int i = 0; i < count; i++) {
+            if (i > 0) {
+                items.append(",");
+            }
+            items.append(q("{'amount':12000,'notice_number':'2658523495894522" + (10 + i) + "'}"));
+        }
+        return items.append("]").toString();
     }
 
     private static String paymentData(String fields) {

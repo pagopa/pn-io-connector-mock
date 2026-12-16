@@ -2,6 +2,7 @@ package it.pagopa.pn.ioconnectormock.service;
 
 import it.pagopa.pn.ioconnectormock.exception.MarkerNotFoundException;
 import it.pagopa.pn.ioconnectormock.exception.MessageNotFoundException;
+import it.pagopa.pn.ioconnectormock.exception.PaymentsDataValidationException;
 import it.pagopa.pn.ioconnectormock.exception.SequenceUnknownException;
 import it.pagopa.pn.ioconnectormock.generated.openapi.server.v1.dto.ExternalMessageResponseWithContent;
 import it.pagopa.pn.ioconnectormock.generated.openapi.server.v1.dto.MessageDetail;
@@ -32,6 +33,7 @@ public class IOMockService {
     private final SequenceEngine sequenceEngine;
     private final SequenceProvider sequenceProvider;
     private final SenderNotAllowedProvider senderNotAllowedProvider;
+    private final PaymentsDataValidator paymentsDataValidator;
 
     private static final String MDC_IO_MESSAGE_ID = "ioMessageId";
 
@@ -55,6 +57,7 @@ public class IOMockService {
      * ne verifica l'esistenza e restituisce l'id messaggio codificato.
      *
      * @return l'id messaggio mock
+     * @throws PaymentsDataValidationException se i dati di pagamento non rispettano le regole di validazione
      * @throws MarkerNotFoundException se il subject non contiene il marker {@code @io:}
      * @throws SequenceUnknownException se la sequenza indicata non esiste
      */
@@ -63,6 +66,8 @@ public class IOMockService {
 
         String subject = newMessage.getContent() != null ? newMessage.getContent().getSubject() : null;
         log.warn("Mocking message with subject {}", subject);
+
+        paymentsDataValidator.validate(newMessage.getContent());
 
         String sequenceName = extractMarker(subject)
                 .orElseThrow(() -> new MarkerNotFoundException("Marker @io:<sequenceName> not found in subject"));
