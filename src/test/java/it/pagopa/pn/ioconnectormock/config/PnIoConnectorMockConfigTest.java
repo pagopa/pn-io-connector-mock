@@ -26,9 +26,9 @@ class PnIoConnectorMockConfigTest {
     }
 
     @Test
-    void paymentsDataMaxItems_belowTwo_violation() {
+    void paymentsDataMaxItems_belowOne_violation() {
         PnIoConnectorMockConfig config = new PnIoConnectorMockConfig();
-        config.setPaymentsDataMaxItems(1);
+        config.setPaymentsDataMaxItems(0);
 
         assertThat(validator.validate(config))
                 .anyMatch(violation -> "paymentsDataMaxItems".equals(violation.getPropertyPath().toString()));
@@ -43,9 +43,9 @@ class PnIoConnectorMockConfigTest {
     }
 
     @Test
-    void paymentsDataMaxItems_two_noViolation() {
+    void paymentsDataMaxItems_one_noViolation() {
         PnIoConnectorMockConfig config = new PnIoConnectorMockConfig();
-        config.setPaymentsDataMaxItems(2);
+        config.setPaymentsDataMaxItems(1);
 
         assertThat(validator.validate(config)).isEmpty();
     }

@@ -24,6 +24,6 @@ public class PnIoConnectorMockConfig {
     private Duration ssmCacheTtl;
 
     @NotNull
-    @Min(2)
+    @Min(1)
     private Integer paymentsDataMaxItems;
 }

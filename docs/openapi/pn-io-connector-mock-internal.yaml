@@ -143,9 +143,9 @@ components:
           type: array
           description: >
             Avvisi di pagamento multipli. Mutuamente esclusivo con payment_data
-            (verifica demandata alla validazione applicativa). Almeno 2 avvisi;
+            (verifica demandata alla validazione applicativa). Almeno 1 avviso;
             il massimo e' configurabile e verificato a livello applicativo.
-          minItems: 2
+          minItems: 1
           nullable: true
           items:
             $ref: '#/components/schemas/PaymentsDataItem'

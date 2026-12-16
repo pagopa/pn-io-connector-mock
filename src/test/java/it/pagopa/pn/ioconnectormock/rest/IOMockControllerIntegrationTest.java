@@ -153,8 +153,7 @@ class IOMockControllerIntegrationTest {
                 Arguments.of("payments_data item payee fiscal_code 10 digits", paymentsData("{'amount':12000,'notice_number':'" + NOTICE_2 + "','payee':{'fiscal_code':'3829104816'}}")),
                 Arguments.of("payments_data item payee fiscal_code letters", paymentsData("{'amount':12000,'notice_number':'" + NOTICE_2 + "','payee':{'fiscal_code':'ABCDEFGHIJK'}}")),
                 Arguments.of("payments_data item payee without fiscal_code", paymentsData("{'amount':12000,'notice_number':'" + NOTICE_2 + "','payee':{}}")),
-                Arguments.of("payments_data empty", q("'payments_data':[]")),
-                Arguments.of("payments_data single item", q("'payments_data':[" + ITEM_1 + "]"))
+                Arguments.of("payments_data empty", q("'payments_data':[]"))
         );
     }
 
@@ -178,6 +177,7 @@ class IOMockControllerIntegrationTest {
                 Arguments.of("payment_data amount 3000000000", paymentData("'amount':3000000000,'notice_number':'" + NOTICE_1 + "'")),
                 Arguments.of("payment_data explicit null", q("'payment_data':null")),
                 Arguments.of("payments_data explicit null", q("'payments_data':null")),
+                Arguments.of("payments_data single item", q("'payments_data':[" + ITEM_1 + "]")),
                 Arguments.of("payments_data two items without payee", paymentsData(ITEM_2)),
                 Arguments.of("payments_data two items with payee", q("'payments_data':[") + ITEM_1_WITH_PAYEE + "," + ITEM_2_WITH_PAYEE + "]"),
                 Arguments.of("payments_data item with invalid_after_due_date ignored", paymentsData("{'amount':12000,'notice_number':'" + NOTICE_2 + "','invalid_after_due_date':true}")),
