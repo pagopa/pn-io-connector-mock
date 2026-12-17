@@ -1,6 +1,8 @@
 package it.pagopa.pn.ioconnectormock.config;
 
 import it.pagopa.pn.commons.conf.SharedAutoConfiguration;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
@@ -20,4 +22,8 @@ public class PnIoConnectorMockConfig {
     private List<String> mockSequenceParameterNames;
     private String senderNotAllowedParameterName;
     private Duration ssmCacheTtl;
+
+    @NotNull
+    @Min(1)
+    private Integer paymentsDataMaxItems;
 }
